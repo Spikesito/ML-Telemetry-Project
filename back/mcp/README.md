@@ -52,22 +52,22 @@ gcloud auth configure-docker europe-west1-docker.pkg.dev
 
 # 2. Créer le dépôt (si non existant)
 ```bash
-gcloud artifacts repositories create mcp-server --project=crucial-botany-486913-d7 --repository-format=docker --location=europe-west1
+gcloud artifacts repositories create mcp-server --project=<Google_Project_ID> --repository-format=docker --location=europe-west1
 ```
 
 # 3. Taguer votre image locale vers le registre Google
 ```bash
-docker tag khezku/mcp-server europe-west1-docker.pkg.dev/crucial-botany-486913-d7/mcp-server/mcp-server
+docker tag moto-mcp-server europe-west1-docker.pkg.dev/<Google_Project_ID>/mcp-server/mcp-server
 ```
 
 # 4. Pusher l'image sur Google Cloud
 ```bash
-docker push europe-west1-docker.pkg.dev/crucial-botany-486913-d7/mcp-server/mcp-server
+docker push europe-west1-docker.pkg.dev/<Google_Project_ID>/mcp-server/mcp-server
 ```
 
 # 5. Interface Could Run
 Sur le portail Cloud Run **déployer un service Web** via Docker:
-    1. Sélectionner l'image Docker `europe-west1-docker.pkg.dev/crucial-botany-486913-d7/mcp-server/mcp-server`
+    1. Sélectionner l'image Docker `europe-west1-docker.pkg.dev/<Google_Project_ID>/mcp-server/mcp-server`
     2. Configurer le port : dans la section Conteneurs, mise en réseau, sécurité remplacer le port par défaut `8080` par `8000`
     3. Dans la même section que le 2. définir les variables d'environnement :
     MLFLOW_TRACKING_URI, AZURE_STORAGE_CONNECTION_STRING, MCP_DATABASE, MODEL_NAME

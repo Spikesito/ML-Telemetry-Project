@@ -519,4 +519,4 @@ def list_experiments() -> str:
 
 if __name__ == "__main__":
     _load_model()
-    mcp.run("sse", host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
+    mcp.run("streamable-http", host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
