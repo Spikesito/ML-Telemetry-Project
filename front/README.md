@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Open WebUI est déployé sur une instance EC2 (t3.small) dans la région eu-west-3 (Paris), via un conteneur Docker utilisant l'image officielle `ghcr.io/open-webui/open-webui:main`.
+Open WebUI est déployé sur une instance EC2 (m7i-flex.large) dans la région eu-west-3 (Paris), via un conteneur Docker utilisant l'image officielle `ghcr.io/open-webui/open-webui:main`.
 
 ## Prérequis
 
@@ -103,7 +103,7 @@ aws ec2 authorize-security-group-ingress \
 ```bash
 aws ec2 run-instances \
   --image-id ami-092c64119783c2f31 \
-  --instance-type t3.small \
+  --instance-type m7i-flex.large \
   --key-name ynov \
   --security-group-ids sg-0c6bcc35760146da0 \
   --region eu-west-3 \
@@ -138,32 +138,32 @@ aws ec2 describe-instances \
   --output text
 ```
 
-Résultat : `15.237.186.186  running`
+Résultat : `35.181.168.150  running`
 
 
 ## Accès
 
-- **Open WebUI** : http://15.237.186.186:8080
-- **SSH** : `ssh -i ynov.pem ec2-user@15.237.186.186`
+- **Open WebUI** : http://35.181.168.150:8080
+- **SSH** : `ssh -i ynov.pem ec2-user@35.181.168.150`
 
 ## Ressources AWS créées
 
 | Ressource | Valeur |
 |-----------|--------|
-| Instance EC2 | `i-0ae2863e6be993a0c` (t3.small, Amazon Linux 2023) |
+| Instance EC2 | `i-0ae2863e6be993a0c` (m7i-flex.large, Amazon Linux 2023) |
 | Security Group | `sg-0c6bcc35760146da0` (openwebui-sg) |
 | Key Pair | `ynov` |
 | Région | `eu-west-3` (Paris) |
-| IP publique | `15.237.186.186` |
+| IP publique | `35.181.168.150` |
 
 ## Commandes utiles
 
 ```bash
 # Voir les logs du conteneur
-ssh -i ynov.pem ec2-user@15.237.186.186 "sudo docker logs open-webui --tail 50"
+ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker logs open-webui --tail 50"
 
 # Redémarrer le conteneur
-ssh -i ynov.pem ec2-user@15.237.186.186 "sudo docker restart open-webui"
+ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker restart open-webui"
 
 # Arrêter l'instance (pour économiser les coûts)
 aws ec2 stop-instances --instance-ids i-0ae2863e6be993a0c --region eu-west-3
