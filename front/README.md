@@ -1,23 +1,33 @@
-# Open WebUI - Déploiement AWS EC2
+# Frontend Streamlit - Deploiement AWS EC2
 
 ## Architecture
 
-Open WebUI est déployé sur une instance EC2 (m7i-flex.large) dans la région eu-west-3 (Paris), via un conteneur Docker utilisant l'image officielle `ghcr.io/open-webui/open-webui:main`.
+Application Streamlit deployee sur une instance EC2 (m7i-flex.large) dans la region eu-west-3 (Paris).
+L'app se connecte a :
+- **Ollama Cloud** pour le LLM : `https://api.ollama.com` (modeles cloud, ex: GPT OSS 120B)
+- **MCP Server** (Cloud Run) pour les outils MLOps : `https://mcp-server-583636252325.europe-west1.run.app/mcp`
 
-## Prérequis
+```
+Utilisateur  -->  Streamlit (EC2:8501)  -->  Ollama Cloud API
+                                        -->  MCP Server (Cloud Run)
+```
 
-- AWS CLI installé
+## Prerequis
+
+- AWS CLI installe et configure
 - Un key pair AWS (fichier `.pem`)
 
-## Variable d'environnement
+## Fonctionnalites
 
-| Variable | Description |
-|----------|-------------|
-| `WEBUI_SECRET_KEY` | Clé secrète pour l'authentification WebUI |
+- Login utilisateur
+- Connexion a Ollama Cloud via API key
+- Selection du modele Ollama Cloud disponible
+- Chat avec le LLM
+- Appel automatique des outils MCP (predict_lap_time, train_model, etc.)
 
 ---
 
-## Étapes de déploiement complètes
+## Etapes de deploiement completes
 
 ### 1. Configuration AWS CLI
 
@@ -31,7 +41,7 @@ Valeurs saisies :
 - **Default region name** : `eu-west-3`
 - **Default output format** : `json`
 
-Vérification de la connexion :
+Verification de la connexion :
 
 ```bash
 aws sts get-caller-identity
@@ -48,9 +58,9 @@ aws ec2 describe-images \
   --output text
 ```
 
-Résultat : `ami-092c64119783c2f31` (al2023-ami-2023.10.20260202.2-kernel-6.12-x86_64)
+Resultat : `ami-092c64119783c2f31` (al2023-ami-2023.10.20260202.2-kernel-6.12-x86_64)
 
-### 3. Vérification du VPC par défaut
+### 3. Verification du VPC par defaut
 
 ```bash
 aws ec2 describe-vpcs \
@@ -60,21 +70,21 @@ aws ec2 describe-vpcs \
   --output text
 ```
 
-Résultat : `vpc-0356bf10a455a1943`
+Resultat : `vpc-0356bf10a455a1943`
 
-### 4. Création du Security Group
+### 4. Creation du Security Group
 
 ```bash
 aws ec2 create-security-group \
-  --group-name openwebui-sg \
-  --description "Security group for Open WebUI" \
+  --group-name streamlit-sg \
+  --description "Security group for Streamlit app" \
   --vpc-id vpc-0356bf10a455a1943 \
   --region eu-west-3
 ```
 
-Résultat : `sg-0c6bcc35760146da0`
+Resultat : `sg-0c6bcc35760146da0`
 
-### 5. Ouverture des ports (règles ingress)
+### 5. Ouverture des ports (regles ingress)
 
 Port 22 (SSH) :
 
@@ -87,13 +97,13 @@ aws ec2 authorize-security-group-ingress \
   --region eu-west-3
 ```
 
-Port 8080 (Open WebUI) :
+Port 8501 (Streamlit) :
 
 ```bash
 aws ec2 authorize-security-group-ingress \
   --group-id sg-0c6bcc35760146da0 \
   --protocol tcp \
-  --port 8080 \
+  --port 8501 \
   --cidr 0.0.0.0/0 \
   --region eu-west-3
 ```
@@ -107,24 +117,18 @@ aws ec2 run-instances \
   --key-name ynov \
   --security-group-ids sg-0c6bcc35760146da0 \
   --region eu-west-3 \
-  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=openwebui-server}]' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=streamlit-moto}]' \
   --user-data '#!/bin/bash
 yum update -y
 yum install -y docker
 systemctl start docker
 systemctl enable docker
-usermod -aG docker ec2-user
-docker run -d --name open-webui \
-  -p 8080:8080 \
-  -e WEBUI_SECRET_KEY=super-secret-key-123 \
-  -v open-webui-data:/app/backend/data \
-  --restart unless-stopped \
-  ghcr.io/open-webui/open-webui:main'
+usermod -aG docker ec2-user'
 ```
 
-Résultat : Instance `i-0ae2863e6be993a0c`
+Resultat : Instance `i-0ae2863e6be993a0c`
 
-### 7. Attente et récupération de l'IP publique
+### 7. Attente et recuperation de l'IP publique
 
 ```bash
 aws ec2 wait instance-running \
@@ -138,34 +142,53 @@ aws ec2 describe-instances \
   --output text
 ```
 
-Résultat : `35.181.168.150  running`
+Resultat : `35.181.168.150  running`
 
+### 8. Deploiement du conteneur Streamlit
 
-## Accès
+Copier les fichiers sur l'instance :
 
-- **Open WebUI** : http://35.181.168.150:8080
+```bash
+scp -i ynov.pem Dockerfile app.py ec2-user@35.181.168.150:~
+```
+
+Build et lancement du conteneur :
+
+```bash
+ssh -i ynov.pem ec2-user@35.181.168.150 \
+  "sudo docker build -t streamlit-moto -f Dockerfile . && \
+   sudo docker run -d --name streamlit-moto \
+     -p 8501:8501 \
+     --restart unless-stopped \
+     streamlit-moto"
+```
+
+## Acces
+
+- **Streamlit** : http://35.181.168.150:8501
 - **SSH** : `ssh -i ynov.pem ec2-user@35.181.168.150`
+- **Login** : admin / admin
 
-## Ressources AWS créées
+## Ressources AWS creees
 
 | Ressource | Valeur |
 |-----------|--------|
 | Instance EC2 | `i-0ae2863e6be993a0c` (m7i-flex.large, Amazon Linux 2023) |
-| Security Group | `sg-0c6bcc35760146da0` (openwebui-sg) |
+| Security Group | `sg-0c6bcc35760146da0` (ports 22, 8501) |
 | Key Pair | `ynov` |
-| Région | `eu-west-3` (Paris) |
+| Region | `eu-west-3` (Paris) |
 | IP publique | `35.181.168.150` |
 
 ## Commandes utiles
 
 ```bash
 # Voir les logs du conteneur
-ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker logs open-webui --tail 50"
+ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker logs streamlit-moto --tail 50"
 
-# Redémarrer le conteneur
-ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker restart open-webui"
+# Redemarrer le conteneur
+ssh -i ynov.pem ec2-user@35.181.168.150 "sudo docker restart streamlit-moto"
 
-# Arrêter l'instance (pour économiser les coûts)
+# Arreter l'instance (pour economiser les couts)
 aws ec2 stop-instances --instance-ids i-0ae2863e6be993a0c --region eu-west-3
 
 # Relancer l'instance
