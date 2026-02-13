@@ -8,7 +8,7 @@ Le serveur MLflow utilise :
 ### Build
 
 ```bash
-cd MLFLOW/mlflow-server
+cd back/mlflow/
 docker build -t pseudo/mlflow-azure-ynov .
 ```
 
